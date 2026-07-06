@@ -67,6 +67,29 @@ class ApiService {
     }
   }
 
+  // ── PROFIL: UPDATE PASSWORD ──
+  static Future<Map<String, dynamic>> updatePassword(
+    int userId,
+    String passwordLama,
+    String passwordBaru,
+    String konfirmasiPassword,
+  ) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/mahasiswa/profil/$userId/update-password'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'password_lama': passwordLama,
+          'password_baru': passwordBaru,
+          'konfirmasi_password': konfirmasiPassword,
+        }),
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'message': 'Tidak dapat terhubung ke server.'};
+    }
+  }
+
   // ── KONSELOR ──
   static Future<Map<String, dynamic>> getKonselor() async {
     try {

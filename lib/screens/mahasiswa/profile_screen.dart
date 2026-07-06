@@ -99,12 +99,22 @@ class ProfilMahasiswaScreen extends StatefulWidget {
   final VoidCallback? onLogout;
   final Future<void> Function(ProfilMahasiswaData)? onSave;
 
+  /// Dipanggil saat user submit form ubah password.
+  /// Kembalikan `null` jika sukses, atau pesan error (mis. "Password lama salah")
+  /// jika gagal — persis seperti behaviour `back()->with('error', ...)` di web.
+  final Future<String?> Function(
+    String passwordLama,
+    String passwordBaru,
+    String konfirmasiPassword,
+  )? onChangePassword;
+
   const ProfilMahasiswaScreen({
     super.key,
     required this.initialData,
     this.onNavigate,
     this.onLogout,
     this.onSave,
+    this.onChangePassword,
   });
 
   @override
@@ -113,8 +123,9 @@ class ProfilMahasiswaScreen extends StatefulWidget {
 
 class _ProfilMahasiswaScreenState extends State<ProfilMahasiswaScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _passwordFormKey = GlobalKey<FormState>();
 
-  // Controllers
+  // Controllers - data diri
   late final TextEditingController _namaCtrl;
   late final TextEditingController _nimCtrl;
   late final TextEditingController _angkatanCtrl;
@@ -126,12 +137,21 @@ class _ProfilMahasiswaScreenState extends State<ProfilMahasiswaScreen> {
   late final TextEditingController _noHpCtrl;
   late final TextEditingController _alamatCtrl;
 
+  // Controllers - password
+  final _passwordLamaCtrl = TextEditingController();
+  final _passwordBaruCtrl = TextEditingController();
+  final _konfirmasiPasswordCtrl = TextEditingController();
+
   String? _programStudi;
   String? _jenisKelamin;
   DateTime? _tanggalLahir;
 
   bool _saving = false;
   bool _saveSuccess = false;
+
+  bool _passwordSaving = false;
+  bool _passwordSuccess = false;
+  String? _passwordError;
 
   ProfilMahasiswaData get _d => widget.initialData;
 
@@ -164,6 +184,9 @@ class _ProfilMahasiswaScreenState extends State<ProfilMahasiswaScreen> {
       _namaCtrl, _nimCtrl, _angkatanCtrl, _umurCtrl, _tempatLahirCtrl,
       _anakKeCtrl, _jumlahSaudaraCtrl, _emailCtrl, _noHpCtrl, _alamatCtrl,
     ]) { c.dispose(); }
+    _passwordLamaCtrl.dispose();
+    _passwordBaruCtrl.dispose();
+    _konfirmasiPasswordCtrl.dispose();
     super.dispose();
   }
 
@@ -194,6 +217,33 @@ class _ProfilMahasiswaScreenState extends State<ProfilMahasiswaScreen> {
       if (mounted) setState(() { _saveSuccess = true; });
     } finally {
       if (mounted) setState(() { _saving = false; });
+    }
+  }
+
+  Future<void> _submitPassword() async {
+    if (!_passwordFormKey.currentState!.validate()) return;
+    setState(() {
+      _passwordSaving = true;
+      _passwordSuccess = false;
+      _passwordError = null;
+    });
+    try {
+      final error = await widget.onChangePassword?.call(
+        _passwordLamaCtrl.text,
+        _passwordBaruCtrl.text,
+        _konfirmasiPasswordCtrl.text,
+      );
+      if (!mounted) return;
+      if (error != null && error.isNotEmpty) {
+        setState(() => _passwordError = error);
+      } else {
+        setState(() => _passwordSuccess = true);
+        _passwordLamaCtrl.clear();
+        _passwordBaruCtrl.clear();
+        _konfirmasiPasswordCtrl.clear();
+      }
+    } finally {
+      if (mounted) setState(() { _passwordSaving = false; });
     }
   }
 
@@ -251,7 +301,7 @@ class _ProfilMahasiswaScreenState extends State<ProfilMahasiswaScreen> {
             ),
             const SizedBox(height: 16),
 
-            // ── CARD ──
+            // ── CARD DATA DIRI ──
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -475,10 +525,128 @@ class _ProfilMahasiswaScreenState extends State<ProfilMahasiswaScreen> {
                   // ── CARD FOOTER ──
                   _CardFooter(
                     saving: _saving,
+                    label: 'Simpan Data Diri',
                     onSave: _submit,
                   ),
                 ],
               ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // ── CARD KEAMANAN AKUN ──
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: _kBorder, width: 0.5),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Form(
+                key: _passwordFormKey,
+                child: Column(
+                  children: [
+                    // panel title
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 14),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                            bottom: BorderSide(
+                                color: _kDivider, width: 0.5)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.lock_outline,
+                              size: 15, color: _kPurple),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'Keamanan Akun',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: _kDarkText,
+                            ),
+                          ),
+                          const Spacer(),
+                          const Flexible(
+                            child: Text(
+                              'Ubah password secara berkala untuk keamanan',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: _kGrayText,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // ── SUCCESS ──
+                          if (_passwordSuccess) ...[
+                            const _SuccessStrip(
+                                text: 'Password berhasil diperbarui.'),
+                            const SizedBox(height: 16),
+                          ],
+
+                          // ── ERROR ──
+                          if (_passwordError != null) ...[
+                            _ErrorStrip(text: _passwordError!),
+                            const SizedBox(height: 16),
+                          ],
+
+                          _FieldRow(children: [
+                            _PasswordField(
+                              label: 'Password Lama',
+                              controller: _passwordLamaCtrl,
+                              placeholder: 'Masukkan password lama',
+                              validator: (v) => (v == null || v.isEmpty)
+                                  ? 'Wajib diisi' : null,
+                            ),
+                            _PasswordField(
+                              label: 'Password Baru',
+                              controller: _passwordBaruCtrl,
+                              placeholder: 'Masukkan password baru',
+                              hint: 'Minimal 8 karakter',
+                              validator: (v) {
+                                if (v == null || v.isEmpty) return 'Wajib diisi';
+                                if (v.length < 8) return 'Minimal 8 karakter';
+                                return null;
+                              },
+                            ),
+                          ]),
+                          const SizedBox(height: 12),
+                          _PasswordField(
+                            label: 'Konfirmasi Password Baru',
+                            controller: _konfirmasiPasswordCtrl,
+                            placeholder: 'Ulangi password baru',
+                            validator: (v) {
+                              if (v == null || v.isEmpty) return 'Wajib diisi';
+                              if (v != _passwordBaruCtrl.text) {
+                                return 'Konfirmasi password tidak sama';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            _CardFooter(
+              saving: _passwordSaving,
+              label: 'Simpan Password',
+              onSave: _submitPassword,
+              standalone: true,
             ),
 
             const SizedBox(height: 32),
@@ -641,12 +809,59 @@ class _SuccessStrip extends StatelessWidget {
         children: [
           const Icon(Icons.check, size: 14, color: Color(0xFF16A34A)),
           const SizedBox(width: 8),
-          Text(
-            text,
-            style: const TextStyle(
-              fontSize: 12.5,
-              color: Color(0xFF15803D),
-              fontWeight: FontWeight.w500,
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: Color(0xFF15803D),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ════════════════════════════════════════
+// ERROR STRIP  (mis. "Password lama salah")
+// ════════════════════════════════════════
+class _ErrorStrip extends StatelessWidget {
+  final String text;
+  const _ErrorStrip({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: const BoxDecoration(
+        color: Color(0xFFFEF2F2),
+        border: Border(
+          left: BorderSide(color: Color(0xFFDC2626), width: 3),
+          right: BorderSide(color: Color(0xFFFECACA), width: 0.5),
+          top:   BorderSide(color: Color(0xFFFECACA), width: 0.5),
+          bottom:BorderSide(color: Color(0xFFFECACA), width: 0.5),
+        ),
+        borderRadius: BorderRadius.only(
+          topRight:    Radius.circular(4),
+          bottomRight: Radius.circular(4),
+          bottomLeft:  Radius.circular(4),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.close, size: 14, color: Color(0xFFDC2626)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: Color(0xFF991B1B),
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],
@@ -795,6 +1010,101 @@ class _TextField extends StatelessWidget {
                 fontWeight: FontWeight.w500),
           ),
         ),
+      ],
+    );
+  }
+}
+
+// ════════════════════════════════════════
+// PASSWORD FIELD (dengan tombol show/hide, seperti di web)
+// ════════════════════════════════════════
+class _PasswordField extends StatefulWidget {
+  final String label;
+  final TextEditingController controller;
+  final String placeholder;
+  final String? hint;
+  final String? Function(String?)? validator;
+
+  const _PasswordField({
+    required this.label,
+    required this.controller,
+    this.placeholder = '',
+    this.hint,
+    this.validator,
+  });
+
+  @override
+  State<_PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<_PasswordField> {
+  bool _obscure = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: _kBodyText,
+          ),
+        ),
+        const SizedBox(height: 5),
+        TextFormField(
+          controller: widget.controller,
+          obscureText: _obscure,
+          validator: widget.validator,
+          style: const TextStyle(fontSize: 13, color: _kDarkText),
+          decoration: InputDecoration(
+            hintText: widget.placeholder,
+            hintStyle: const TextStyle(
+                fontSize: 12.5, color: Color(0xFFC2CEDF)),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+                horizontal: 13, vertical: 11),
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscure
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                size: 17,
+                color: _kGrayText,
+              ),
+              onPressed: () => setState(() => _obscure = !_obscure),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(6),
+              borderSide: const BorderSide(color: _kBorder, width: 1),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(6),
+              borderSide: const BorderSide(color: _kPurple, width: 1),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(6),
+              borderSide: const BorderSide(color: _kRed, width: 1),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(6),
+              borderSide: const BorderSide(color: _kRed, width: 1),
+            ),
+            errorStyle: const TextStyle(
+                fontSize: 11, color: Color(0xFF991B1B),
+                fontWeight: FontWeight.w500),
+          ),
+        ),
+        if (widget.hint != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            widget.hint!,
+            style: const TextStyle(fontSize: 10.5, color: _kGrayText),
+          ),
+        ],
       ],
     );
   }
@@ -1095,21 +1405,37 @@ class _FieldLabel extends StatelessWidget {
 }
 
 // ════════════════════════════════════════
-// CARD FOOTER
+// CARD FOOTER (dipakai untuk data diri & password)
 // ════════════════════════════════════════
 class _CardFooter extends StatelessWidget {
   final bool saving;
+  final String label;
   final VoidCallback onSave;
-  const _CardFooter({required this.saving, required this.onSave});
+  /// true jika footer ini berdiri sendiri (bukan bagian bawah card lain)
+  /// -> perlu border+radius sendiri sebagai "card" mini.
+  final bool standalone;
+
+  const _CardFooter({
+    required this.saving,
+    required this.onSave,
+    this.label = 'Simpan',
+    this.standalone = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: _kCardBg,
-        border: Border(top: BorderSide(color: _kDivider, width: 0.5)),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(4)),
+        border: standalone
+            ? const Border(
+                left: BorderSide(color: _kBorder, width: 0.5),
+                right: BorderSide(color: _kBorder, width: 0.5),
+                bottom: BorderSide(color: _kBorder, width: 0.5),
+              )
+            : const Border(top: BorderSide(color: _kDivider, width: 0.5)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(4)),
       ),
       child: Align(
         alignment: Alignment.centerRight,
@@ -1145,7 +1471,7 @@ class _CardFooter extends StatelessWidget {
                   const SizedBox(width: 6),
                 ],
                 Text(
-                  saving ? 'Menyimpan...' : 'Simpan Data Diri',
+                  saving ? 'Menyimpan...' : label,
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,

@@ -4,10 +4,7 @@ import '../../widgets/mahasiswa_layout.dart';
 import '../../widgets/mahasiswa_navigation.dart';
 import 'profile_screen.dart';
 
-/// Wrapper yang:
-/// 1. Memanggil GET /api/mahasiswa/profil/{userId} saat pertama buka
-/// 2. Mengoper data ke ProfilMahasiswaScreen
-/// 3. Meneruskan onSave → POST /api/mahasiswa/profil/{userId}/update
+
 class ProfilMahasiswaPage extends StatefulWidget {
   final int userId;
   final void Function(MahasiswaRoute)? onNavigate;
@@ -103,11 +100,8 @@ class _ProfilMahasiswaPageState extends State<ProfilMahasiswaPage> {
           backgroundColor: const Color(0xFFC0392B),
         ),
       );
-      // Re-throw agar ProfilMahasiswaScreen tahu save gagal
       throw Exception(res['message']);
     } else {
-      // Update state lokal supaya `isComplete` & data ter-refresh
-      // tanpa perlu fetch ulang ke server.
       if (mounted) {
         setState(() {
           _data = d;
@@ -116,9 +110,27 @@ class _ProfilMahasiswaPageState extends State<ProfilMahasiswaPage> {
     }
   }
 
-  // ── Navigasi sidebar terpusat ──
-  // Kalau parent meneruskan onNavigate, pakai itu.
-  // Kalau tidak (mis. dipanggil langsung), fallback ke MahasiswaNav.
+  /// Dipanggil dari form "Keamanan Akun" di ProfilMahasiswaScreen.
+  /// Return null kalau sukses, atau pesan error (mis. "Password lama salah")
+  /// kalau gagal.
+  Future<String?> _changePassword(
+    String passwordLama,
+    String passwordBaru,
+    String konfirmasiPassword,
+  ) async {
+    final res = await ApiService.updatePassword(
+      widget.userId,
+      passwordLama,
+      passwordBaru,
+      konfirmasiPassword,
+    );
+
+    if (res['success'] == true) {
+      return null;
+    }
+    return res['message'] ?? 'Gagal memperbarui password.';
+  }
+
   void _handleNavigate(MahasiswaRoute route) {
     if (widget.onNavigate != null) {
       widget.onNavigate!(route);
@@ -207,6 +219,7 @@ class _ProfilMahasiswaPageState extends State<ProfilMahasiswaPage> {
       onNavigate: _handleNavigate,
       onLogout: widget.onLogout,
       onSave: _saveProfil,
+      onChangePassword: _changePassword,
     );
   }
 }

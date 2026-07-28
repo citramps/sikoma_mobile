@@ -91,19 +91,23 @@ class ApiService {
   }
 
   // ── KONSELOR ──
-  static Future<Map<String, dynamic>> getKonselor() async {
-    try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/mahasiswa/konselor'),
-      );
-      return jsonDecode(response.body);
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Tidak dapat terhubung ke server',
-      };
-    }
+static Future<Map<String, dynamic>> getKonselor({int? mahasiswaId}) async {
+  try {
+    final uri = Uri.parse('$baseUrl/mahasiswa/konselor').replace(
+      queryParameters: mahasiswaId != null
+          ? {'mahasiswa_id': mahasiswaId.toString()}
+          : null,
+    );
+
+    final response = await http.get(uri);
+    return jsonDecode(response.body);
+  } catch (e) {
+    return {
+      'success': false,
+      'message': 'Tidak dapat terhubung ke server',
+    };
   }
+}
 
   // ── JADWAL KONSELOR ──
   static Future<Map<String, dynamic>> getJadwalKonselor(
@@ -161,6 +165,36 @@ class ApiService {
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/mahasiswa/pengajuan/$id'),
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server.',
+      };
+    }
+  }
+
+  // ── DAFTAR SEMUA PENGAJUAN (semua status: pending/diterima/ditolak/selesai) ──
+  static Future<Map<String, dynamic>> getPengajuanList(int userId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/mahasiswa/pengajuan-list/$userId'),
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server.',
+      };
+    }
+  }
+
+  // ── BATALKAN PENGAJUAN ──
+  static Future<Map<String, dynamic>> batalkanPengajuan(int id) async {
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrl/mahasiswa/pengajuan/$id/batal'),
       );
       return jsonDecode(response.body);
     } catch (e) {

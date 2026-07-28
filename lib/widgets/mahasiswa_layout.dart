@@ -420,16 +420,25 @@ class _Topbar extends StatelessWidget {
               child: Icon(Icons.menu_rounded, size: 20, color: _kNavy),
             ),
           ),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: _kNavy,
-              letterSpacing: -0.2,
+
+          // Judul halaman — dibatasi lebarnya & dipotong "..." kalau kepanjangan,
+          // supaya tidak berebut tempat dengan nama user di kanan.
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: _kNavy,
+                letterSpacing: -0.2,
+              ),
             ),
           ),
-          const Spacer(),
+
+          const SizedBox(width: 8),
+
           PopupMenuButton<String>(
             offset: const Offset(0, 36),
             shape: RoundedRectangleBorder(
@@ -465,6 +474,10 @@ class _Topbar extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(
                   horizontal: 8, vertical: 4),
+              // Batasi lebar maksimum area avatar+nama+chevron.
+              // Ini yang paling sering meluber di layar sempit karena
+              // sebelumnya Text(namaUser) tidak dibatasi sama sekali.
+              constraints: const BoxConstraints(maxWidth: 140),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -486,12 +499,16 @@ class _Topbar extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 7),
-                  Text(
-                    namaUser,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: _kNavy,
+                  Flexible(
+                    child: Text(
+                      namaUser,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: _kNavy,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 3),

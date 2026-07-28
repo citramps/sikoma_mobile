@@ -13,6 +13,13 @@ import '../screens/mahasiswa/profil_mahasiswa_page.dart';
 ///   mengganti seluruh stack di atas Dashboard dengan halaman baru,
 ///   jadi tidak ada penumpukan halaman dan navigasi selalu konsisten.
 /// - Klik "Dashboard" akan pop semua halaman sampai ke Dashboard (root).
+///
+/// PENTING: setiap halaman tujuan TIDAK menerima parameter `onNavigate`
+/// yang berupa closure hasil panggilan `go()` sebelumnya. Sebagai gantinya,
+/// setiap halaman memanggil `MahasiswaNav.go(context, ...)` menggunakan
+/// BuildContext miliknya sendiri saat sidebar diklik. Ini menghindari bug
+/// di mana closure lama membawa referensi `context` basi (dari halaman
+/// sebelumnya) yang seharusnya sudah tidak dipakai lagi.
 class MahasiswaNav {
   static void go(
     BuildContext context,
@@ -36,14 +43,6 @@ class MahasiswaNav {
               mahasiswaId    : userId,
               profileComplete: profileComplete,
               onLogout       : onLogout,
-              onNavigate     : (r) => go(
-                context,
-                r,
-                namaUser       : namaUser,
-                userId         : userId,
-                profileComplete: profileComplete,
-                onLogout       : onLogout,
-              ),
             ),
           ),
           (r) => r.isFirst,
@@ -55,9 +54,10 @@ class MahasiswaNav {
           context,
           MaterialPageRoute(
             builder: (_) => RiwayatScreen(
-              userId  : userId,
-              namaUser: namaUser,
-              onLogout: onLogout,
+              userId         : userId,
+              namaUser       : namaUser,
+              profileComplete: profileComplete,
+              onLogout       : onLogout,
             ),
           ),
           (r) => r.isFirst,
@@ -69,16 +69,8 @@ class MahasiswaNav {
           context,
           MaterialPageRoute(
             builder: (_) => ProfilMahasiswaPage(
-              userId    : userId,
-              onLogout  : onLogout,
-              onNavigate: (r) => go(
-                context,
-                r,
-                namaUser       : namaUser,
-                userId         : userId,
-                profileComplete: profileComplete,
-                onLogout       : onLogout,
-              ),
+              userId  : userId,
+              onLogout: onLogout,
             ),
           ),
           (r) => r.isFirst,

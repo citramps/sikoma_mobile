@@ -28,8 +28,19 @@ class DetailPengajuan {
   final String pernahKonseling;
   final String deskripsiMasalah;
   final String? penangananAwal;
-  final String? lokasiKonseling;
-  final String? linkKonseling;
+
+  // pelaksanaan (diisi konselor saat menerima)
+  final String? metodeKonseling;       // 'Online' / 'Offline'
+  final String? lokasiKonselingFinal;  // khusus Offline
+  final String? linkKonseling;         // khusus Online
+
+  // penolakan
+  final String? alasanPenolakan;
+
+  // kesimpulan analisis gejala (rule-based AI)
+  final String? kesimpulanTingkat;         // Rendah / Sedang / Tinggi
+  final String? kesimpulanRingkasan;
+  final String? kesimpulanGejalaDominan;
 
   // emosi
   final dynamic takut;
@@ -58,8 +69,13 @@ class DetailPengajuan {
     required this.pernahKonseling,
     required this.deskripsiMasalah,
     this.penangananAwal,
-    this.lokasiKonseling,
+    this.metodeKonseling,
+    this.lokasiKonselingFinal,
     this.linkKonseling,
+    this.alasanPenolakan,
+    this.kesimpulanTingkat,
+    this.kesimpulanRingkasan,
+    this.kesimpulanGejalaDominan,
     this.takut,
     this.khawatir,
     this.panik,
@@ -88,8 +104,13 @@ class DetailPengajuan {
       pernahKonseling: json['pernah_konseling'] ?? '-',
       deskripsiMasalah: json['deskripsi_masalah'] ?? '-',
       penangananAwal: json['penanganan_awal'],
-      lokasiKonseling: json['lokasi_konseling'],
+      metodeKonseling: json['metode_konseling'],
+      lokasiKonselingFinal: json['lokasi_konseling_final'],
       linkKonseling: json['link_konseling'],
+      alasanPenolakan: json['alasan_penolakan'],
+      kesimpulanTingkat: json['kesimpulan_tingkat'],
+      kesimpulanRingkasan: json['kesimpulan_ringkasan'],
+      kesimpulanGejalaDominan: json['kesimpulan_gejala_dominan'],
       takut: json['takut'],
       khawatir: json['khawatir'],
       panik: json['panik'],
@@ -111,14 +132,14 @@ class DetailPengajuan {
 // ════════════════════════════════════════
 class DetailPengajuanScreen extends StatefulWidget {
   final int pengajuanId;
-  final int mahasiswaId;  
-  final String namaUser; 
+  final int mahasiswaId;
+  final String namaUser;
 
   const DetailPengajuanScreen({
     super.key,
     required this.pengajuanId,
-    required this.mahasiswaId,   
-    required this.namaUser, 
+    required this.mahasiswaId,
+    required this.namaUser,
   });
 
   @override
@@ -128,6 +149,7 @@ class DetailPengajuanScreen extends StatefulWidget {
 
 class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
   bool _loading = true;
+  bool _batalLoading = false;
   String? _error;
   DetailPengajuan? _data;
 
@@ -188,7 +210,7 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
     return '$tgl, $jam';
   }
 
-  // ── STATUS COLORS ──
+  // ── STATUS COLORS (badge status pengajuan) ──
   Color _badgeBg(String s) {
     switch (s) {
       case 'diterima': return const Color(0xFFF0FAF4);
@@ -226,6 +248,34 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
     }
   }
 
+  // ── WARNA BADGE KESIMPULAN ANALISIS GEJALA (rendah/sedang/tinggi) ──
+  Color _kesimpulanBg(String t) {
+    switch (t.toLowerCase()) {
+      case 'rendah': return const Color(0xFFF0FAF4);
+      case 'sedang': return const Color(0xFFFFF8E6);
+      case 'tinggi': return const Color(0xFFFFF0F0);
+      default:       return const Color(0xFFF5F6F8);
+    }
+  }
+
+  Color _kesimpulanFg(String t) {
+    switch (t.toLowerCase()) {
+      case 'rendah': return const Color(0xFF1A5C38);
+      case 'sedang': return const Color(0xFF92650A);
+      case 'tinggi': return const Color(0xFF7A1A1A);
+      default:       return kGrayText;
+    }
+  }
+
+  Color _kesimpulanDot(String t) {
+    switch (t.toLowerCase()) {
+      case 'rendah': return const Color(0xFF2ECC71);
+      case 'sedang': return const Color(0xFFF0A500);
+      case 'tinggi': return const Color(0xFFE74C3C);
+      default:       return kMuted;
+    }
+  }
+
   Future<void> _openLink(String url) async {
     final uri = Uri.tryParse(url);
     if (uri != null && await canLaunchUrl(uri)) {
@@ -239,6 +289,47 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
     }
   }
 
+  Future<void> _batalkanPengajuan() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Batalkan Pengajuan'),
+        content: const Text('Yakin ingin membatalkan pengajuan ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Tidak'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFF7A1A1A)),
+            child: const Text('Ya, Batalkan'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    setState(() => _batalLoading = true);
+
+    final res = await ApiService.batalkanPengajuan(widget.pengajuanId);
+
+    if (!mounted) return;
+    setState(() => _batalLoading = false);
+
+    if (res['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pengajuan berhasil dibatalkan')),
+      );
+      Navigator.pop(context, true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res['message'] ?? 'Gagal membatalkan pengajuan')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -246,7 +337,12 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        foregroundColor: kDarkText,
+        surfaceTintColor: Colors.transparent,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              size: 18, color: kDarkText),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: const Text(
           'Detail Pengajuan',
           style: TextStyle(
@@ -254,6 +350,10 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
             fontWeight: FontWeight.w700,
             color: kDarkText,
           ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(0.5),
+          child: Container(height: 0.5, color: kBorder),
         ),
       ),
       body: _loading
@@ -302,7 +402,6 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── PAGE HEADER ──
           const Text(
             'Detail Pengajuan Konseling',
             style: TextStyle(
@@ -317,8 +416,6 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
             style: TextStyle(fontSize: 11.5, color: kMuted),
           ),
           const SizedBox(height: 16),
-
-          // ── CARD ──
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -335,13 +432,19 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildStatusNotice(d, st),
-                      if (_buildStatusNotice(d, st) != const SizedBox.shrink())
-                        const SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       _buildDetailKonseling(d),
                       const SizedBox(height: 16),
                       const Divider(height: 1, color: Color(0xFFF0F2F5)),
                       const SizedBox(height: 16),
                       _buildEmosi(d),
+                      if (d.kesimpulanTingkat != null &&
+                          d.kesimpulanTingkat!.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        const Divider(height: 1, color: Color(0xFFF0F2F5)),
+                        const SizedBox(height: 16),
+                        _buildKesimpulan(d),
+                      ],
                       const SizedBox(height: 16),
                       const Divider(height: 1, color: Color(0xFFF0F2F5)),
                       const SizedBox(height: 16),
@@ -434,7 +537,42 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
 
   // ── STATUS NOTICE ──
   Widget _buildStatusNotice(DetailPengajuan d, String st) {
-    if (st == 'diterima') {
+    if (st == 'diterima' || st == 'selesai') {
+      final title = st == 'selesai'
+          ? 'KONSELING SELESAI — DETAIL PELAKSANAAN'
+          : 'PENGAJUAN DISETUJUI — DETAIL PELAKSANAAN';
+
+      final rows = <Widget>[];
+
+      if (d.metodeKonseling != null && d.metodeKonseling!.isNotEmpty) {
+        rows.add(_infoBoxRow(
+          Icons.check_circle_outline,
+          'Metode: ${d.metodeKonseling}',
+        ));
+      }
+      if (d.metodeKonseling == 'Offline' &&
+          d.lokasiKonselingFinal != null &&
+          d.lokasiKonselingFinal!.isNotEmpty) {
+        rows.add(_infoBoxRow(
+          Icons.location_on_outlined,
+          d.lokasiKonselingFinal!,
+        ));
+      }
+      if (d.metodeKonseling == 'Online' &&
+          d.linkKonseling != null &&
+          d.linkKonseling!.isNotEmpty) {
+        rows.add(_infoBoxRow(
+          Icons.link,
+          d.linkKonseling!,
+          isLink: true,
+        ));
+      }
+      rows.add(_infoBoxRow(
+        Icons.access_time_outlined,
+        '${_formatJam(d.jamMulai)} – ${_formatJam(d.jamSelesai)} WIB, '
+        '${_formatTanggalPanjang(d.tanggalKonseling)}',
+      ));
+
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         width: double.infinity,
@@ -447,9 +585,9 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'PENGAJUAN DISETUJUI — DETAIL PELAKSANAAN',
-              style: TextStyle(
+            Text(
+              title,
+              style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Color(0xFF1A5C38),
@@ -457,23 +595,12 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            if (d.lokasiKonseling != null && d.lokasiKonseling!.isNotEmpty)
-              _infoBoxRow(Icons.location_on_outlined, d.lokasiKonseling!),
-            if (d.linkKonseling != null && d.linkKonseling!.isNotEmpty)
-              _infoBoxRow(
-                Icons.link,
-                d.linkKonseling!,
-                isLink: true,
-              ),
-            _infoBoxRow(
-              Icons.access_time_outlined,
-              '${_formatJam(d.jamMulai)} – ${_formatJam(d.jamSelesai)} WIB, '
-              '${_formatTanggalPanjang(d.tanggalKonseling)}',
-            ),
+            ...rows,
           ],
         ),
       );
     } else if (st == 'ditolak') {
+      final hasAlasan = d.alasanPenolakan != null && d.alasanPenolakan!.isNotEmpty;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         width: double.infinity,
@@ -489,11 +616,11 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
             const Icon(Icons.cancel_outlined,
                 size: 18, color: Color(0xFF991B1B)),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  const Text(
                     'Pengajuan Ditolak',
                     style: TextStyle(
                       fontSize: 12.5,
@@ -501,12 +628,14 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                       color: Color(0xFF7A1A1A),
                     ),
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Text(
-                    'Pengajuan konseling Anda tidak dapat dikonfirmasi. '
-                    'Silakan ajukan kembali dengan jadwal yang berbeda atau '
-                    'hubungi konselor secara langsung.',
-                    style: TextStyle(
+                    hasAlasan
+                        ? d.alasanPenolakan!
+                        : 'Pengajuan konseling Anda tidak dapat dikonfirmasi. '
+                          'Silakan ajukan kembali dengan jadwal yang berbeda atau '
+                          'hubungi konselor secara langsung.',
+                    style: const TextStyle(
                       fontSize: 12,
                       color: Color(0xFF7A1A1A),
                       height: 1.5,
@@ -753,6 +882,70 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
     );
   }
 
+  // ── KESIMPULAN ANALISIS GEJALA ──
+  Widget _buildKesimpulan(DetailPengajuan d) {
+    final tingkat = d.kesimpulanTingkat!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle('Kesimpulan Analisis Gejala'),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: _kesimpulanBg(tingkat),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6, height: 6,
+                decoration: BoxDecoration(
+                  color: _kesimpulanDot(tingkat),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                'Tingkat Kecenderungan: $tingkat',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: _kesimpulanFg(tingkat),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (d.kesimpulanRingkasan != null && d.kesimpulanRingkasan!.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            d.kesimpulanRingkasan!,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: Color(0xFF374151),
+              height: 1.6,
+            ),
+          ),
+        ],
+        if (d.kesimpulanGejalaDominan != null &&
+            d.kesimpulanGejalaDominan!.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFAFBFC),
+              border: Border.all(color: const Color(0xFFF0F2F5)),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: _detailItem('Gejala Paling Menonjol', d.kesimpulanGejalaDominan!),
+          ),
+        ],
+      ],
+    );
+  }
+
   // ── DESKRIPSI ──
   Widget _buildDeskripsi(DetailPengajuan d) {
     return Column(
@@ -774,60 +967,146 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
 
   // ── FOOTER ──
   Widget _buildCardFooter(DetailPengajuan d, String st) {
+    // Tombol kanan (kondisional sesuai status)
+    Widget? rightButton;
+    String? caption;
+    Color captionColor = kMuted;
+
+    if (st == 'pending') {
+      rightButton = ElevatedButton.icon(
+        onPressed: _batalLoading ? null : _batalkanPengajuan,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF7A1A1A),
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        icon: _batalLoading
+            ? const SizedBox(
+                width: 12, height: 12,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: Colors.white),
+              )
+            : const Icon(Icons.cancel_outlined, size: 14),
+        label: const Text(
+          'Batalkan Pengajuan',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
+      caption = 'Bisa dibatalkan karena pengajuan masih menunggu konfirmasi konselor.';
+      captionColor = const Color(0xFF92650A);
+    } else if (st == 'diterima') {
+      rightButton = ElevatedButton.icon(
+        onPressed: null,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFFE4E7ED),
+          foregroundColor: const Color(0xFF9098A8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        icon: const Icon(Icons.cancel_outlined, size: 14),
+        label: const Text(
+          'Batalkan Pengajuan',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
+      caption = 'Tidak bisa dibatalkan karena pengajuan sudah disetujui konselor.';
+      captionColor = kMuted;
+    } else if (st == 'ditolak') {
+      rightButton = ElevatedButton.icon(
+        onPressed: () {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AjukanKonselingScreen(
+                namaUser: widget.namaUser,
+                mahasiswaId: widget.mahasiswaId,
+              ),
+            ),
+          );
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: kPurple,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+        icon: const Icon(Icons.add, size: 14),
+        label: const Text(
+          'Ajukan Ulang',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
+      caption = null;
+    }
+
+    final kembaliButton = OutlinedButton.icon(
+      onPressed: () => Navigator.pop(context),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: kGrayText,
+        side: const BorderSide(color: kBorder),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+      icon: const Icon(Icons.arrow_back, size: 14),
+      label: const Text(
+        'Kembali ke Dashboard',
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: const BoxDecoration(
         color: Color(0xFFFAFBFC),
         border: Border(top: BorderSide(color: Color(0xFFF0F2F5))),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          OutlinedButton.icon(
-            onPressed: () => Navigator.pop(context),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: kGrayText,
-              side: const BorderSide(color: kBorder),
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 14, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+          // Baris tombol: selalu sejajar berdampingan, otomatis menyesuaikan lebar
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Flexible(
+                child: kembaliButton,
               ),
-            ),
-            icon: const Icon(Icons.arrow_back, size: 14),
-            label: const Text(
-              'Kembali ke Dashboard',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            ),
+              if (rightButton != null) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: rightButton,
+                ),
+              ],
+            ],
           ),
-          if (st == 'ditolak')
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AjukanKonselingScreen(
-  namaUser    : widget.namaUser,
-  mahasiswaId : widget.mahasiswaId,
-                    ),
-                  ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: kPurple,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+          // Caption (kalau ada) rata kanan, di bawah baris tombol
+          if (caption != null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                caption,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: captionColor,
+                  height: 1.4,
                 ),
               ),
-              icon: const Icon(Icons.add, size: 14),
-              label: const Text(
-                'Ajukan Ulang',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-              ),
             ),
+          ],
         ],
       ),
     );

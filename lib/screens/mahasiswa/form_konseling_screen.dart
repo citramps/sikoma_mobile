@@ -16,14 +16,124 @@ const kMuted       = Color(0xFF9098A8);
 const kTitle       = Color(0xFF111827);
 const kPlaceholder = Color(0xFFC2CEDF);
 
+// Warna badge kesimpulan (sesuai .badge-rendah/.badge-sedang/.badge-tinggi di web)
+const kBadgeRendahBg     = Color(0xFFECFDF3);
+const kBadgeRendahText   = Color(0xFF166534);
+const kBadgeRendahBorder = Color(0xFFB7E4C7);
+const kBadgeSedangBg     = Color(0xFFFFF8E6);
+const kBadgeSedangText   = Color(0xFF92650F);
+const kBadgeSedangBorder = Color(0xFFF0DCA0);
+const kBadgeTinggiBg     = Color(0xFFFDEEEE);
+const kBadgeTinggiText   = Color(0xFF9F3232);
+const kBadgeTinggiBorder = Color(0xFFF3C6C6);
+
 // ─────────────────────────────────────────────
-// Data model gejala
+// Data model gejala (urutan sama persis dgn web)
 // ─────────────────────────────────────────────
 const List<String> kGejalas = [
   'takut', 'khawatir', 'panik', 'bingung',
   'gelisah', 'tertekan', 'bahagia', 'kecewa',
   'kuat', 'merasa_bersalah', 'semangat', 'bangga',
 ];
+
+const List<String> kGejalaPositif = ['bahagia', 'kuat', 'semangat', 'bangga'];
+const List<String> kGejalaNegatif = [
+  'takut', 'khawatir', 'panik', 'bingung',
+  'gelisah', 'tertekan', 'kecewa', 'merasa_bersalah',
+];
+
+// ⬅️ BARU — deskripsi skala 1-5 per gejala (sama persis dgn GEJALA_INFO di web)
+const Map<String, List<String>> kGejalaInfo = {
+  'takut': [
+    'Tidak pernah merasa takut atau cemas berlebihan',
+    'Jarang merasa takut, muncul sesekali pada situasi tertentu',
+    'Kadang-kadang merasa takut, terutama saat menghadapi hal baru atau tekanan',
+    'Sering merasa takut, muncul di berbagai situasi sehari-hari',
+    'Selalu merasa takut, hampir setiap saat dan sulit dikendalikan',
+  ],
+  'khawatir': [
+    'Tidak pernah merasa khawatir tentang masa depan atau hasil sesuatu',
+    'Jarang merasa khawatir, hanya pada momen tertentu',
+    'Kadang-kadang merasa khawatir terhadap tugas, ujian, atau hubungan sosial',
+    'Sering merasa khawatir, pikiran mudah dipenuhi kekhawatiran',
+    'Selalu merasa khawatir hampir sepanjang waktu',
+  ],
+  'panik': [
+    'Tidak pernah mengalami rasa panik',
+    'Jarang merasa panik, hanya pada situasi yang sangat mendesak',
+    'Kadang-kadang merasa panik saat menghadapi tekanan atau deadline',
+    'Sering merasa panik, jantung berdebar atau sulit berpikir jernih',
+    'Selalu merasa panik, bahkan pada situasi yang sebenarnya ringan',
+  ],
+  'bingung': [
+    'Tidak pernah merasa bingung dalam mengambil keputusan',
+    'Jarang merasa bingung, cukup mudah menemukan arah',
+    'Kadang-kadang merasa bingung menentukan pilihan atau prioritas',
+    'Sering merasa bingung, sulit fokus menentukan langkah',
+    'Selalu merasa bingung, kesulitan berpikir jernih hampir setiap saat',
+  ],
+  'gelisah': [
+    'Tidak pernah merasa gelisah',
+    'Jarang merasa gelisah, hanya sesaat',
+    'Kadang-kadang merasa gelisah, sulit duduk tenang',
+    'Sering merasa gelisah, sulit rileks dalam keseharian',
+    'Selalu merasa gelisah, hampir tidak pernah merasa tenang',
+  ],
+  'tertekan': [
+    'Tidak pernah merasa tertekan oleh tuntutan akademik/pribadi',
+    'Jarang merasa tertekan, dapat mengatasi dengan mudah',
+    'Kadang-kadang merasa tertekan saat beban meningkat',
+    'Sering merasa tertekan, beban terasa berat untuk ditangani sendiri',
+    'Selalu merasa tertekan, beban terasa tidak tertahankan',
+  ],
+  'bahagia': [
+    'Tidak pernah merasa bahagia akhir-akhir ini',
+    'Jarang merasa bahagia',
+    'Kadang-kadang merasa bahagia dalam keseharian',
+    'Sering merasa bahagia dan menikmati aktivitas sehari-hari',
+    'Selalu merasa bahagia dan puas dengan kehidupan sehari-hari',
+  ],
+  'kecewa': [
+    'Tidak pernah merasa kecewa terhadap diri sendiri atau orang lain',
+    'Jarang merasa kecewa',
+    'Kadang-kadang merasa kecewa terhadap hasil atau ekspektasi',
+    'Sering merasa kecewa, sulit menerima hasil yang tidak sesuai harapan',
+    'Selalu merasa kecewa, hampir setiap hal terasa mengecewakan',
+  ],
+  'kuat': [
+    'Tidak pernah merasa kuat menghadapi masalah',
+    'Jarang merasa kuat, sering merasa lemah menghadapi tekanan',
+    'Kadang-kadang merasa cukup kuat menghadapi tantangan',
+    'Sering merasa kuat dan mampu menghadapi tekanan dengan baik',
+    'Selalu merasa kuat dan yakin mampu melewati kesulitan apa pun',
+  ],
+  'merasa_bersalah': [
+    'Tidak pernah merasa bersalah tanpa alasan jelas',
+    'Jarang merasa bersalah',
+    'Kadang-kadang merasa bersalah atas kesalahan kecil',
+    'Sering merasa bersalah, bahkan untuk hal yang bukan tanggung jawabnya',
+    'Selalu merasa bersalah hampir di setiap situasi',
+  ],
+  'semangat': [
+    'Tidak pernah merasa bersemangat menjalani aktivitas',
+    'Jarang merasa bersemangat',
+    'Kadang-kadang merasa bersemangat menjalani hari',
+    'Sering merasa bersemangat dan termotivasi',
+    'Selalu merasa bersemangat dan penuh energi',
+  ],
+  'bangga': [
+    'Tidak pernah merasa bangga terhadap pencapaian diri sendiri',
+    'Jarang merasa bangga',
+    'Kadang-kadang merasa bangga atas pencapaian tertentu',
+    'Sering merasa bangga terhadap usaha dan hasil yang dicapai',
+    'Selalu merasa bangga dan menghargai pencapaian diri sendiri',
+  ],
+};
+
+String labelGejala(String g) {
+  final s = g.replaceAll('_', ' ');
+  return s[0].toUpperCase() + s.substring(1);
+}
 
 // ─────────────────────────────────────────────
 // Screen utama
@@ -55,7 +165,7 @@ class FormKonselingScreen extends StatefulWidget {
 }
 
 class _FormKonselingScreenState extends State<FormKonselingScreen> {
-  // ── State navigasi ──
+  // ── State navigasi — sekarang 4 tahap (Detail, Gejala, Kesimpulan, Komitmen) ──
   int _step = 1;
 
   // ── Loading state submit ──
@@ -74,7 +184,13 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
     for (final g in kGejalas) g: null,
   };
 
-  // ── Step 3 ──
+  // ── Step 3 — hasil analisis otomatis (rule-based, sama dgn computeKesimpulan() di web) ──
+  String _kesimpulanLevel     = '';
+  String _kesimpulanParagraf  = '';
+  String _kesimpulanDominan   = '';
+  List<String> _kesimpulanDominanList = [];
+
+  // ── Step 4 ──
   bool _komitmen = false;
 
   // ─────────────────────────────────────────
@@ -101,8 +217,63 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
       _showAlert('Semua penilaian gejala wajib diisi');
       return;
     }
+    _computeKesimpulan();
     setState(() => _step = 3);
     _scrollTop();
+  }
+
+  // ⬅️ BARU — replikasi computeKesimpulan() dari web (rule-based, dihitung di client)
+  void _computeKesimpulan() {
+    double sumPos = 0, sumNeg = 0;
+    for (final g in kGejalaPositif) sumPos += (_gejalaValues[g] ?? 0);
+    for (final g in kGejalaNegatif) sumNeg += (_gejalaValues[g] ?? 0);
+
+    final avgNeg = sumNeg / kGejalaNegatif.length;
+    final avgPos = sumPos / kGejalaPositif.length;
+
+    // indeks kecenderungan gejala: rata-rata negatif dikoreksi oleh kekuatan emosi positif
+    final index = avgNeg - (avgPos - 3) * 0.5;
+
+    String level;
+    if (index <= 2.2) {
+      level = 'Rendah';
+    } else if (index <= 3.6) {
+      level = 'Sedang';
+    } else {
+      level = 'Tinggi';
+    }
+
+    // gejala negatif yang menonjol (skor 4 atau 5)
+    final menonjol = kGejalaNegatif
+        .where((g) => (_gejalaValues[g] ?? 0) >= 4)
+        .toList()
+      ..sort((a, b) => (_gejalaValues[b] ?? 0).compareTo(_gejalaValues[a] ?? 0));
+    final top3 = menonjol.take(3).toList();
+
+    String paragraf =
+        'Berdasarkan jawaban yang Anda berikan, tingkat kecenderungan gejala '
+        'berada pada kategori $level (rata-rata gejala negatif '
+        '${avgNeg.toStringAsFixed(1)} dari 5, rata-rata gejala positif '
+        '${avgPos.toStringAsFixed(1)} dari 5).';
+
+    if (avgPos >= 4) {
+      paragraf +=
+          ' Anda juga menunjukkan sumber daya emosional positif yang cukup '
+          'kuat (semangat, kepercayaan diri, dan rasa bahagia relatif tinggi), '
+          'yang dapat menjadi modal baik selama proses konseling.';
+    } else if (avgPos <= 2) {
+      paragraf +=
+          ' Sumber daya emosional positif seperti semangat dan rasa bahagia '
+          'tergolong rendah, sehingga pendampingan tambahan dari konselor '
+          'mungkin diperlukan.';
+    }
+
+    setState(() {
+      _kesimpulanLevel      = level;
+      _kesimpulanParagraf   = paragraf;
+      _kesimpulanDominanList = top3;
+      _kesimpulanDominan    = top3.map(labelGejala).join(', ');
+    });
   }
 
   // ── Submit ke API ────────────────────────────────────────────────────────
@@ -138,7 +309,12 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
       // Form step 2 – gejala
       for (final g in kGejalas) g: _gejalaValues[g],
 
-      // Form step 3
+      // ⬅️ BARU — Form step 3, hasil analisis otomatis (ikut ter-submit, sama seperti hidden input di web)
+      'kesimpulan_tingkat'       : _kesimpulanLevel,
+      'kesimpulan_ringkasan'     : _kesimpulanParagraf,
+      'kesimpulan_gejala_dominan': _kesimpulanDominan,
+
+      // Form step 4
       'komitmen'          : true,
     };
 
@@ -171,6 +347,76 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
         content: Text(msg),
         backgroundColor: Colors.red.shade700,
         duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  // ⬅️ BARU — popover skala 1-5 per gejala (dialog, mirror dari .gejala-popover di web)
+  void _showGejalaInfo(String gejala) {
+    final desc = kGejalaInfo[gejala] ?? [];
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10)),
+        title: Text(
+          labelGejala(gejala),
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: kTitle,
+          ),
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(desc.length, (i) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 16, height: 16,
+                        margin: const EdgeInsets.only(top: 1),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3F0F9),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '${i + 1}',
+                          style: const TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              color: kPrimary),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          desc[i],
+                          style: const TextStyle(
+                              fontSize: 11.5,
+                              height: 1.45,
+                              color: Color(0xFF4B5563)),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Tutup'),
+          ),
+        ],
       ),
     );
   }
@@ -252,6 +498,7 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
             if (_step == 1) _buildStep1(),
             if (_step == 2) _buildStep2(),
             if (_step == 3) _buildStep3(),
+            if (_step == 4) _buildStep4(),
           ],
         ),
       ),
@@ -259,16 +506,18 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
   }
 
   // ─────────────────────────────────────────
-  // STEPPER
+  // STEPPER — 4 tahap: Detail, Gejala, Kesimpulan, Komitmen
   // ─────────────────────────────────────────
   Widget _buildStepper() {
     return Row(
       children: [
-        _stepCircle(1, 'Detail Konseling'),
+        _stepCircle(1, 'Detail'),
         _stepLine(1),
-        _stepCircle(2, 'Penilaian Gejala'),
+        _stepCircle(2, 'Gejala'),
         _stepLine(2),
-        _stepCircle(3, 'Komitmen'),
+        _stepCircle(3, 'Kesimpulan'),
+        _stepLine(3),
+        _stepCircle(4, 'Komitmen'),
       ],
     );
   }
@@ -291,7 +540,7 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
     return Column(
       children: [
         Container(
-          width: 28, height: 28,
+          width: 26, height: 26,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: bgColor,
@@ -299,21 +548,21 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
           ),
           alignment: Alignment.center,
           child: isDone
-              ? const Icon(Icons.check, color: Colors.white, size: 14)
+              ? const Icon(Icons.check, color: Colors.white, size: 13)
               : Text(
                   '$n',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                     color: isActive ? Colors.white : kMuted,
                   ),
                 ),
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 4),
         Text(
           label,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 9,
             fontWeight: FontWeight.w600,
             color: labelColor,
           ),
@@ -327,7 +576,7 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
     return Expanded(
       child: Container(
         height: 0.5,
-        margin: const EdgeInsets.only(bottom: 14),
+        margin: const EdgeInsets.only(bottom: 13),
         color: isDone ? kSuccess : kBorder,
       ),
     );
@@ -476,7 +725,8 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
     return _card(
       title: 'Penilaian Gejala',
       subtitle:
-          'Berikan penilaian 1 (tidak pernah) hingga 5 (selalu) sesuai kondisi yang dirasakan',
+          'Berikan penilaian 1 (tidak pernah) hingga 5 (selalu). Ketuk ikon '
+          'i di samping tiap gejala untuk melihat penjelasan tiap angka.',
       body: Column(
         children: [
           Padding(
@@ -510,8 +760,7 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
           ...kGejalas.asMap().entries.map((e) {
             final idx    = e.key;
             final key    = e.value;
-            final name   = key.replaceAll('_', ' ');
-            final cap    = name[0].toUpperCase() + name.substring(1);
+            final cap    = labelGejala(key);
             final isLast = idx == kGejalas.length - 1;
 
             return Column(
@@ -522,12 +771,41 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
                     children: [
                       Expanded(
                         flex: 5,
-                        child: Text(cap,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: kLabel,
-                              fontWeight: FontWeight.w500,
-                            )),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(cap,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: kLabel,
+                                    fontWeight: FontWeight.w500,
+                                  )),
+                            ),
+                            const SizedBox(width: 5),
+                            GestureDetector(
+                              onTap: () => _showGejalaInfo(key),
+                              child: Container(
+                                width: 15, height: 15,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEEF0F4),
+                                  shape: BoxShape.circle,
+                                ),
+                                alignment: Alignment.center,
+                                child: const Text(
+                                  'i',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    fontStyle: FontStyle.italic,
+                                    color: kPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       for (int i = 1; i <= 5; i++)
                         Expanded(
@@ -595,13 +873,149 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
   }
 
   // ─────────────────────────────────────────
-  // STEP 3 — Komitmen
+  // STEP 3 — Kesimpulan Analisis (otomatis, rule-based)
   // ─────────────────────────────────────────
   Widget _buildStep3() {
+    Color bg, text, border;
+    switch (_kesimpulanLevel) {
+      case 'Rendah':
+        bg = kBadgeRendahBg; text = kBadgeRendahText; border = kBadgeRendahBorder;
+        break;
+      case 'Sedang':
+        bg = kBadgeSedangBg; text = kBadgeSedangText; border = kBadgeSedangBorder;
+        break;
+      default:
+        bg = kBadgeTinggiBg; text = kBadgeTinggiText; border = kBadgeTinggiBorder;
+    }
+
+    return _card(
+      title: 'Kesimpulan Analisis',
+      subtitle:
+          'Ringkasan otomatis berdasarkan jawaban penilaian gejala Anda',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: bg,
+              border: Border.all(color: border, width: 0.5),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              'Tingkat Kecenderungan: $_kesimpulanLevel',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: text,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            _kesimpulanParagraf,
+            style: const TextStyle(
+              fontSize: 12.5,
+              height: 1.6,
+              color: kLabel,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+                horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: kBg,
+              border: Border.all(color: kBorderLight, width: 0.5),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: _kesimpulanDominanList.isNotEmpty
+                ? RichText(
+                    text: TextSpan(
+                      style: const TextStyle(
+                          fontSize: 11.5, color: kLabel, height: 1.5),
+                      children: [
+                        const TextSpan(
+                          text: 'Gejala yang paling menonjol: ',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, color: kTitle),
+                        ),
+                        TextSpan(text: '$_kesimpulanDominan. '),
+                        const TextSpan(
+                            text:
+                                'Anda melaporkan gejala ini muncul cukup sering '
+                                'hingga selalu, ada baiknya menjadi fokus '
+                                'pembahasan pada sesi konseling.'),
+                      ],
+                    ),
+                  )
+                : const Text(
+                    'Tidak ada gejala negatif yang menonjol secara '
+                    'signifikan (semua berada di skor 3 ke bawah).',
+                    style: TextStyle(
+                        fontSize: 11.5, color: kLabel, height: 1.5),
+                  ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 2,
+                height: 34,
+                color: kBorder,
+                margin: const EdgeInsets.only(top: 1),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Catatan: ringkasan ini dihasilkan secara otomatis dari '
+                  'pola jawaban Anda, bukan diagnosis klinis. Konselor '
+                  'tetap akan melakukan penilaian profesional saat sesi '
+                  'berlangsung.',
+                  style: TextStyle(
+                      fontSize: 10.5, color: kMuted, height: 1.55),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      footer: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _btnGhost(
+            label: 'Kembali',
+            icon: Icons.chevron_left,
+            iconLeft: true,
+            onTap: () {
+              setState(() => _step = 2);
+              _scrollTop();
+            },
+          ),
+          _btnPrimary(
+            label: 'Lanjut ke Komitmen',
+            icon: Icons.chevron_right,
+            onTap: () {
+              setState(() => _step = 4);
+              _scrollTop();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─────────────────────────────────────────
+  // STEP 4 — Komitmen
+  // ─────────────────────────────────────────
+  Widget _buildStep4() {
+    // ⬅️ Disamakan dgn web: 3 poin komitmen (bukan 4)
     const komitmens = [
       'Mahasiswa wajib hadir sesuai jadwal yang telah ditentukan.',
       'Mahasiswa wajib hadir 20 menit sebelum sesi konseling dimulai.',
-      'Jika berhalangan hadir, mahasiswa wajib melakukan konfirmasi terlebih dahulu.',
       'Mahasiswa wajib mengikuti seluruh proses konseling dengan sungguh-sungguh.',
     ];
 
@@ -717,7 +1131,7 @@ class _FormKonselingScreenState extends State<FormKonselingScreen> {
             icon: Icons.chevron_left,
             iconLeft: true,
             onTap: () {
-              setState(() => _step = 2);
+              setState(() => _step = 3);
               _scrollTop();
             },
           ),

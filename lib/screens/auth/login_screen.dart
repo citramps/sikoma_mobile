@@ -48,6 +48,28 @@ class _LoginScreenState extends State<LoginScreen>
     super.dispose();
   }
 
+  /// Fungsi logout yang sesungguhnya. Dipanggil dari topbar / sidebar
+  /// setelah user memilih "Keluar". Sebelumnya `onLogout` tidak pernah
+  /// diisi saat membuat DashboardScreen, jadi tombol "Keluar" tidak
+  /// melakukan apa pun.
+  ///
+  /// TODO: kalau ApiService menyimpan token/session (mis. lewat
+  /// SharedPreferences), hapus token itu di sini sebelum navigasi,
+  /// misalnya:
+  ///   await ApiService.logout();
+  /// atau
+  ///   final prefs = await SharedPreferences.getInstance();
+  ///   await prefs.clear();
+  void _handleLogout() {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LoginScreen(role: widget.role),
+      ),
+      (route) => false,
+    );
+  }
+
   Future<void> _login() async {
     if (usernameController.text.isEmpty || passwordController.text.isEmpty) {
       setState(() => errorMessage = 'Username dan password tidak boleh kosong.');
@@ -81,10 +103,18 @@ class _LoginScreenState extends State<LoginScreen>
         Widget destination;
         switch (widget.role) {
           case 'konselor':
-            destination = konselor.DashboardScreen(namaUser: namaUser);
+            destination = konselor.DashboardScreen(
+              namaUser: namaUser,
+              // TODO: kalau konselor.DashboardScreen sudah punya parameter
+              // onLogout, isi juga di sini: onLogout: _handleLogout,
+            );
             break;
           case 'admin':
-            destination = admin.DashboardScreen(namaUser: namaUser);
+            destination = admin.DashboardScreen(
+              namaUser: namaUser,
+              // TODO: kalau admin.DashboardScreen sudah punya parameter
+              // onLogout, isi juga di sini: onLogout: _handleLogout,
+            );
             break;
           default:
             destination = mahasiswa.DashboardScreen(
@@ -105,6 +135,10 @@ class _LoginScreenState extends State<LoginScreen>
                           )
                           .toList() ??
                       [],
+              // Sebelumnya tidak diisi sama sekali -> tombol "Keluar" di
+              // sidebar/topbar mahasiswa tidak berfungsi. Sekarang diisi
+              // dengan _handleLogout di atas.
+              onLogout: _handleLogout,
             );
         }
 

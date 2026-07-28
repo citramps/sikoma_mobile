@@ -105,12 +105,16 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   // ── HELPERS ──
   String _reminderLabel(DateTime tgl) {
-    final diff = tgl.toLocal().difference(DateTime.now().toLocal()).inDays;
-    if (diff < 0) return 'Sudah Lewat';
-    if (diff == 0) return 'Hari Ini';
-    if (diff == 1) return 'Besok';
-    return '$diff Hari Lagi';
-  }
+  final now = DateTime.now();
+  final todayDate  = DateTime(now.year, now.month, now.day);
+  final targetDate = DateTime(tgl.year, tgl.month, tgl.day);
+  final diff = targetDate.difference(todayDate).inDays;
+
+  if (diff < 0) return 'Sudah Lewat';
+  if (diff == 0) return 'Hari Ini';
+  if (diff == 1) return 'Besok';
+  return '$diff Hari Lagi';
+}
 
   String _formatTanggal(DateTime d) {
     const hari = [

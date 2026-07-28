@@ -27,7 +27,26 @@ const _unavailBorder = Color(0xFFFCA5A5);
 
 const _chipBg        = Color(0xFFF5F6F8);
 
+// ⬅️ BARU — warna banner peringatan (samakan dengan .limit-notice di blade)
+const _noticeBg     = Color(0xFFFFFBF0);
+const _noticeText   = Color(0xFF6B4C00);
+const _noticeBorder = Color(0xFFF0A500);
+
 const String _storageBaseUrl = 'http://10.0.2.2:8000/storage';
+
+// ⬅️ BARU — helper format tanggal panjang berbahasa Indonesia,
+// dipakai untuk pesan "boleh ajukan lagi mulai ..."
+String formatTanggalPanjangId(DateTime d) {
+  const hari = [
+    'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'
+  ];
+  const bulan = [
+    '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+  return '${hari[d.weekday - 1]}, ${d.day.toString().padLeft(2, '0')} '
+      '${bulan[d.month]} ${d.year}';
+}
 
 // ─────────────────────────── screen ────────────────────────────────────────
 class AjukanKonselingScreen extends StatefulWidget {
@@ -35,7 +54,6 @@ class AjukanKonselingScreen extends StatefulWidget {
   final int    mahasiswaId;       // ← ID integer mahasiswa
   final bool   profileComplete;
   final VoidCallback? onLogout;
-  final void Function(MahasiswaRoute)? onNavigate;
 
   const AjukanKonselingScreen({
     super.key,
@@ -43,7 +61,6 @@ class AjukanKonselingScreen extends StatefulWidget {
     required this.mahasiswaId,
     this.profileComplete = true,
     this.onLogout,
-    this.onNavigate,
   });
 
   @override
@@ -57,6 +74,10 @@ class _AjukanKonselingScreenState
   List<dynamic> _konselors = [];
   List<dynamic> _filtered  = [];
   final _search = TextEditingController();
+
+  // ⬅️ BARU — status batas 1 pengajuan / minggu
+  bool _bolehAjukan = true;
+  DateTime? _bolehAjukanLagi;
 
   @override
   void initState() {
@@ -72,11 +93,23 @@ class _AjukanKonselingScreenState
   }
 
   Future<void> _load() async {
-    final res = await ApiService.getKonselor();
+    // ⬅️ BARU — kirim mahasiswaId supaya backend bisa hitung batas 1 minggu
+    final res = await ApiService.getKonselor(
+      mahasiswaId: widget.mahasiswaId,
+    );
+
     setState(() {
       if (res['success'] == true) {
         _konselors = res['data'] ?? [];
         _filtered  = _konselors;
+
+        // ⬅️ BARU — parse info boleh_ajukan dari response
+        _bolehAjukan = res['boleh_ajukan'] ?? true;
+        final rawTgl = res['boleh_ajukan_lagi'];
+        _bolehAjukanLagi =
+            (rawTgl != null && rawTgl.toString().isNotEmpty)
+                ? DateTime.tryParse(rawTgl.toString())
+                : null;
       }
       _loading = false;
     });
@@ -92,15 +125,8 @@ class _AjukanKonselingScreenState
     });
   }
 
-  // ── Navigasi sidebar terpusat ──
-  // Kalau parent (Dashboard, dll) sudah meneruskan onNavigate, pakai itu.
-  // Jika tidak ada (null), fallback ke MahasiswaNav langsung agar sidebar
-  // tetap berfungsi di halaman ini.
+  // ── Navigasi sidebar ──
   void _handleNavigate(MahasiswaRoute route) {
-    if (widget.onNavigate != null) {
-      widget.onNavigate!(route);
-      return;
-    }
     MahasiswaNav.go(
       context,
       route,
@@ -139,6 +165,13 @@ class _AjukanKonselingScreenState
             children: [
               _PageHeader(),
               const SizedBox(height: 20),
+
+              // ⬅️ BARU — banner peringatan kalau belum boleh mengajukan
+              if (!_bolehAjukan && _bolehAjukanLagi != null) ...[
+                _LimitNotice(bolehAjukanLagi: _bolehAjukanLagi!),
+                const SizedBox(height: 20),
+              ],
+
               _SearchBar(controller: _search),
               const SizedBox(height: 20),
               if (_filtered.isEmpty)
@@ -149,6 +182,8 @@ class _AjukanKonselingScreenState
                   namaUser       : widget.namaUser,
                   mahasiswaId    : widget.mahasiswaId,
                   profileComplete: widget.profileComplete,
+                  bolehAjukan    : _bolehAjukan,       // ⬅️ BARU
+                  bolehAjukanLagi: _bolehAjukanLagi,   // ⬅️ BARU
                 ),
             ],
           ),
@@ -180,6 +215,62 @@ class _PageHeader extends StatelessWidget {
           style: TextStyle(fontSize: 12, color: _textMuted),
         ),
       ],
+    );
+  }
+}
+
+// ⬅️ BARU — banner notice batas 1 minggu
+class _LimitNotice extends StatelessWidget {
+  final DateTime bolehAjukanLagi;
+  const _LimitNotice({required this.bolehAjukanLagi});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: _noticeBg,
+        borderRadius: BorderRadius.circular(4),
+        border: const Border(
+          left: BorderSide(color: _noticeBorder, width: 3),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(Icons.info_outline_rounded,
+                size: 14, color: _noticeText),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                style: const TextStyle(
+                    fontSize: 12, color: _noticeText, height: 1.45),
+                children: [
+                  const TextSpan(
+                      text: 'Anda hanya dapat mengajukan konseling '
+                          'maksimal '),
+                  const TextSpan(
+                    text: '1 kali dalam 1 minggu',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const TextSpan(
+                      text: '. Anda dapat mengajukan kembali mulai '),
+                  TextSpan(
+                    text: formatTanggalPanjangId(bolehAjukanLagi),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const TextSpan(text: '.'),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -255,12 +346,16 @@ class _Grid extends StatelessWidget {
   final String namaUser;
   final int    mahasiswaId;
   final bool   profileComplete;
+  final bool   bolehAjukan;              // ⬅️ BARU
+  final DateTime? bolehAjukanLagi;       // ⬅️ BARU
 
   const _Grid({
     required this.konselors,
     required this.namaUser,
     required this.mahasiswaId,
     required this.profileComplete,
+    required this.bolehAjukan,           // ⬅️ BARU
+    required this.bolehAjukanLagi,       // ⬅️ BARU
   });
 
   @override
@@ -291,6 +386,8 @@ class _Grid extends StatelessWidget {
                       namaUser       : namaUser,
                       mahasiswaId    : mahasiswaId,
                       profileComplete: profileComplete,
+                      bolehAjukan    : bolehAjukan,        // ⬅️ BARU
+                      bolehAjukanLagi: bolehAjukanLagi,    // ⬅️ BARU
                     ),
                   ),
                 );
@@ -316,12 +413,16 @@ class _KCard extends StatelessWidget {
   final String  namaUser;
   final int     mahasiswaId;
   final bool    profileComplete;
+  final bool    bolehAjukan;             // ⬅️ BARU
+  final DateTime? bolehAjukanLagi;       // ⬅️ BARU
 
   const _KCard({
     required this.konselor,
     required this.namaUser,
     required this.mahasiswaId,
     required this.profileComplete,
+    required this.bolehAjukan,           // ⬅️ BARU
+    required this.bolehAjukanLagi,       // ⬅️ BARU
   });
 
   @override
@@ -583,6 +684,49 @@ class _KCard extends StatelessWidget {
           ),
           child: const Text(
             'Lengkapi Profil Dulu',
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ),
+      );
+    } else if (!bolehAjukan) {
+      // ⬅️ BARU — belum boleh mengajukan (masih dalam masa tunggu 1 minggu)
+      child = SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: () {
+            final pesan = bolehAjukanLagi != null
+                ? 'Anda hanya dapat mengajukan konseling maksimal 1 kali '
+                    'dalam 1 minggu. Anda dapat mengajukan kembali mulai '
+                    '${formatTanggalPanjangId(bolehAjukanLagi!)}.'
+                : 'Anda hanya dapat mengajukan konseling maksimal 1 kali '
+                    'dalam 1 minggu.';
+
+            showDialog(
+              context: context,
+              builder: (_) => AlertDialog(
+                content: Text(pesan),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('OK'),
+                  ),
+                ],
+              ),
+            );
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _chipBg,
+            foregroundColor: _textDisabled,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+              side: const BorderSide(color: _border, width: 0.5),
+            ),
+          ),
+          child: const Text(
+            'Sudah Mengajukan Minggu Ini',
             style: TextStyle(
                 fontSize: 12, fontWeight: FontWeight.w600),
           ),
